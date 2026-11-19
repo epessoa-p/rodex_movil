@@ -12,6 +12,7 @@ import '../features/cash/cash_registers_screen.dart';
 import '../features/cash/cash_screen.dart';
 import '../features/clients/clients_screen.dart';
 import '../features/home/home_screen.dart';
+import '../features/loans/loans_screen.dart';
 import '../features/pos/pos_screen.dart';
 import '../features/pos/sales_history_screen.dart';
 import '../features/purchases/direct_purchase_screen.dart';
@@ -56,6 +57,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/pos', builder: (_, _) => const PosScreen()),
       GoRoute(path: '/sales', builder: (_, _) => const SalesHistoryScreen()),
+      GoRoute(path: '/loans', builder: (_, _) => const LoansScreen()),
       // Compras: tabs Compras / OCs / Proveedores en una sola pantalla.
       GoRoute(
         path: '/purchases/receptions',

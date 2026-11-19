@@ -99,6 +99,15 @@ class AppDrawer extends ConsumerWidget {
                         me.planAllows('sales') &&
                         me.canAny(['sales.view', 'pos.access']),
                   ),
+                  // Repuestos prestados a mecánicos/clientes (devolvió o lo usó).
+                  _item(
+                    context,
+                    Icons.outbox_outlined,
+                    'Préstamos',
+                    '/loans',
+                    color: ModuleColors.sales,
+                    show: me.planAllows('sales') && me.can('loans.view'),
+                  ),
                   _item(
                     context,
                     Icons.inventory_2_outlined,

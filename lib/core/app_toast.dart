@@ -50,7 +50,7 @@ class AppToast {
   /// Título amigable para los códigos de negocio conocidos (egresos, pagos).
   static String titleForCode(String? code) => switch (code) {
     'insufficient_balance' => 'Fondos insuficientes',
-    'no_open_session' => 'Caja cerrada',
+    'no_open_session' || 'cash_session_required' => 'Caja cerrada',
     'amount_exceeds_balance' => 'Monto mayor al saldo',
     'branch_already_has_register' => 'Sucursal ocupada',
     'personal_already_has_register_in_branch' => 'Ya tiene caja ahí',
