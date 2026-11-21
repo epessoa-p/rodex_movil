@@ -47,9 +47,12 @@ flutter_launcher_icons:
 # ── Splash (pantalla de carga) ────────────────────────────────────────────
 # Genera el splash con:
 #   dart run flutter_native_splash:create
+# splash.png = el logo centrado en un recuadro blanco redondeado, con margen:
+# Android 12+ solo muestra el centro del ícono (círculo de 2/3) y con
+# icon.png (que llena todo el cuadro) el logo salía cortado y sin esquinas.
 flutter_native_splash:
   color: "#FFFFFF"
-  image: "assets/branding/icon.png"
+  image: "assets/branding/splash.png"
   android_12:
     color: "#FFFFFF"
-    image: "assets/branding/icon.png"
+    image: "assets/branding/splash.png"
