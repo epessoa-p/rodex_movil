@@ -95,18 +95,20 @@ class _LoansScreenState extends ConsumerState<LoansScreen>
     return Scaffold(
       appBar: AppBar(
         title: const Text('Préstamos'),
+        // Sobre el color de la empresa: activa en blanco con barra gruesa,
+        // inactivas atenuadas (como en Reportes).
         bottom: TabBar(
           controller: _tabs,
+          indicatorColor: Colors.white,
+          indicatorWeight: 3,
+          indicatorSize: TabBarIndicatorSize.tab,
+          labelColor: Colors.white,
+          unselectedLabelColor: Colors.white70,
+          labelStyle: const TextStyle(fontWeight: FontWeight.w700),
+          unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w400),
           tabs: [
-            Tab(text: 'Pendientes (${_counts.pending})'),
-            Tab(
-              child: Text(
-                'Vencidos (${_counts.overdue})',
-                style: _counts.overdue > 0
-                    ? const TextStyle(color: Colors.red)
-                    : null,
-              ),
-            ),
+            Tab(child: _tabLabel('Pendientes', _counts.pending)),
+            Tab(child: _tabLabel('Vencidos', _counts.overdue, alert: true)),
             const Tab(text: 'Cerrados'),
           ],
         ),
@@ -139,6 +141,34 @@ class _LoansScreenState extends ConsumerState<LoansScreen>
           Expanded(child: _body()),
         ],
       ),
+    );
+  }
+
+  /// Texto del tab + contador (rojo si [alert] y hay alguno).
+  static Widget _tabLabel(String text, int count, {bool alert = false}) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(child: Text(text, overflow: TextOverflow.ellipsis)),
+        if (count > 0) ...[
+          const SizedBox(width: 4),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+            decoration: BoxDecoration(
+              color: alert ? Colors.red : Colors.white24,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              '$count',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 

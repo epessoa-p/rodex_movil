@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rodex_movil/core/api_client.dart';
+import 'package:rodex_movil/core/company_logo_avatar.dart';
 import 'package:rodex_movil/core/models.dart';
 import 'package:rodex_movil/core/providers.dart';
 import 'package:rodex_movil/core/storage.dart';
@@ -98,10 +99,8 @@ class _FakeRepo extends LoansRepository {
   Future<(List<Loan>, LoanCounts)> list({
     String status = 'pending',
     String q = '',
-  }) async => (
-    [Loan.fromJson(_loanJson())],
-    const LoanCounts(pending: 1, overdue: 1),
-  );
+  }) async =>
+      ([Loan.fromJson(_loanJson())], const LoanCounts(pending: 1, overdue: 1));
 
   @override
   Future<Loan> detail(int id) async => Loan.fromJson(_loanJson());
@@ -143,6 +142,42 @@ void _smallPhone(WidgetTester tester) {
 }
 
 void main() {
+  testWidgets('Logo de empresa: recuadro redondeado del tamaño pedido', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: const Scaffold(
+          body: Center(
+            child: CompanyLogoAvatar(
+              logoUrl: null,
+              radius: 24,
+              fallback: Text('E'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(find.byType(CompanyLogoAvatar)), const Size(48, 48));
+    final box = tester.widget<Container>(
+      find.descendant(
+        of: find.byType(CompanyLogoAvatar),
+        matching: find.byType(Container),
+      ),
+    );
+    final deco = box.decoration as BoxDecoration;
+    expect(deco.borderRadius, isNot(BorderRadius.zero));
+    expect(deco.shape, BoxShape.rectangle);
+    // La inicial queda centrada en el recuadro.
+    expect(
+      tester.getCenter(find.text('E')),
+      tester.getCenter(find.byType(CompanyLogoAvatar)),
+    );
+  });
+
   testWidgets('Lista: vencido con conteos, sin overflow a 360x640', (
     tester,
   ) async {
@@ -151,8 +186,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
-    expect(find.text('Pendientes (1)'), findsOneWidget);
-    expect(find.text('Vencidos (1)'), findsOneWidget);
+    expect(find.text('Pendientes'), findsOneWidget);
+    expect(find.text('Vencidos'), findsOneWidget);
+    expect(find.text('1'), findsNWidgets(2)); // contadores de los tabs
+    // Tab activo visible sobre el color de la empresa.
+    final bar = tester.widget<TabBar>(find.byType(TabBar));
+    expect(bar.labelColor, Colors.white);
+    expect(bar.indicatorColor, Colors.white);
+    expect(bar.unselectedLabelColor, Colors.white70);
     expect(find.textContaining('VENCIDO'), findsOneWidget);
     expect(find.text('Prestar'), findsOneWidget);
   });
