@@ -53,6 +53,7 @@ class _FakePos extends PosRepository {
     required List<Map<String, dynamic>> items,
     double discount = 0,
     String method = 'efectivo',
+    List<({String method, double amount})>? payments,
   }) async {
     sentItems = items;
     throw ApiException('detenido en el test');

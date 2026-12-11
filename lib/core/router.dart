@@ -13,6 +13,7 @@ import '../features/cash/cash_screen.dart';
 import '../features/clients/clients_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/loans/loans_screen.dart';
+import '../features/price_intel/price_intel_screen.dart';
 import '../features/pos/pos_screen.dart';
 import '../features/pos/sales_history_screen.dart';
 import '../features/purchases/direct_purchase_screen.dart';
@@ -69,6 +70,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       // Hub Inventario (Productos · Categorías · Marcas · Modelos · Orígenes).
       GoRoute(path: '/products', builder: (_, _) => const InventoryHubScreen()),
+      GoRoute(
+        path: '/price-intel',
+        builder: (_, _) => const PriceIntelScreen(),
+      ),
       GoRoute(path: '/clients', builder: (_, _) => const ClientsScreen()),
       GoRoute(path: '/cash', builder: (_, _) => const CashScreen()),
       GoRoute(

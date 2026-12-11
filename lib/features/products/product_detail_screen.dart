@@ -8,6 +8,7 @@ import '../../core/models.dart';
 import '../../core/providers.dart';
 import '../../core/upper_case.dart';
 import '../pos/pos_repository.dart';
+import '../price_intel/market_price_card.dart';
 import 'product_edit_sheet.dart';
 import 'product_photo.dart';
 
@@ -337,6 +338,15 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
         ),
         const SizedBox(height: 16),
 
+        // Precios de mercado (competencia y proveedores).
+        if ((ref.watch(authControllerProvider).me?.can('price-intel.view') ??
+                false) &&
+            (ref.watch(authControllerProvider).me?.planAllows('inventory') ??
+                false)) ...[
+          MarketPriceCard(product: d.toProduct(), onPriceChanged: _load),
+          const SizedBox(height: 16),
+        ],
+
         // Atributos
         _chips([
           if (d.category != null && d.category!.isNotEmpty)
@@ -484,7 +494,7 @@ class _PhotoGalleryState extends State<_PhotoGallery> {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) =>
-            _PhotoViewer(photos: widget.photos, initialIndex: _current),
+            PhotoViewerScreen(photos: widget.photos, initialIndex: _current),
       ),
     );
   }
@@ -571,52 +581,6 @@ class _PhotoGalleryState extends State<_PhotoGallery> {
           ),
         ],
       ],
-    );
-  }
-}
-
-/// Visor de fotos a pantalla completa con zoom y deslizamiento.
-class _PhotoViewer extends StatelessWidget {
-  final List<String> photos;
-  final int initialIndex;
-  const _PhotoViewer({required this.photos, required this.initialIndex});
-
-  @override
-  Widget build(BuildContext context) {
-    final controller = PageController(initialPage: initialIndex);
-    return Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
-        elevation: 0,
-      ),
-      body: PageView.builder(
-        controller: controller,
-        itemCount: photos.length,
-        itemBuilder: (context, i) => InteractiveViewer(
-          minScale: 1,
-          maxScale: 4,
-          child: Center(
-            child: Image.network(
-              photos[i],
-              fit: BoxFit.contain,
-              // Tope de decodificación: el doble del ancho de pantalla alcanza
-              // para el zoom sin cargar el original completo en memoria.
-              cacheWidth:
-                  (MediaQuery.sizeOf(context).width *
-                          MediaQuery.devicePixelRatioOf(context) *
-                          2)
-                      .round(),
-              errorBuilder: (_, _, _) => const Icon(
-                Icons.broken_image_outlined,
-                color: Colors.white38,
-                size: 60,
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

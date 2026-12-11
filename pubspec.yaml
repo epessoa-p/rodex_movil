@@ -33,6 +33,9 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    # Símbolo de Rodex (fondo transparente) para el isologo del login.
+    - assets/branding/isologo.png
 
 # ── Ícono de la app ───────────────────────────────────────────────────────
 # Coloca el logo en assets/branding/icon.png (PNG cuadrado, 1024x1024, fondo

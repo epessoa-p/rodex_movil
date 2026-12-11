@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/app_toast.dart';
-import '../../core/config.dart';
 import '../../core/providers.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -67,26 +66,29 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Container(
-                      width: 84,
-                      height: 84,
-                      decoration: BoxDecoration(
-                        color: scheme.primary,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Icon(
-                        Icons.handyman,
-                        color: scheme.onPrimary,
-                        size: 44,
+                    // Isologo de Rodex: símbolo + nombre.
+                    Center(
+                      child: Image.asset(
+                        'assets/branding/isologo.png',
+                        key: const Key('rodexIsologo'),
+                        height: 96,
+                        fit: BoxFit.contain,
+                        semanticLabel: 'Rodex',
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    Text(
-                      AppConfig.appName,
+                    const SizedBox(height: 14),
+                    const Text(
+                      'RODEX',
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineSmall,
+                      style: TextStyle(
+                        fontSize: 30,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 6,
+                        color: Color(0xFF1F1F22),
+                        height: 1,
+                      ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 8),
                     Text(
                       'Accede a tu negocio',
                       textAlign: TextAlign.center,

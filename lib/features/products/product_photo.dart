@@ -265,3 +265,108 @@ Future<ProductDetail?> pickAndUpdateProductPhoto(
     return null;
   }
 }
+
+/// Visor de fotos a pantalla completa: zoom con los dedos, deslizar entre
+/// fotos y contador "1 / 3". Con [onChangePhoto] muestra "Cambiar foto" (lo
+/// usa el listado de Inventario, donde tocar la miniatura antes la cambiaba).
+class PhotoViewerScreen extends StatefulWidget {
+  final List<String> photos;
+  final int initialIndex;
+  final String? title;
+  final VoidCallback? onChangePhoto;
+
+  const PhotoViewerScreen({
+    super.key,
+    required this.photos,
+    this.initialIndex = 0,
+    this.title,
+    this.onChangePhoto,
+  });
+
+  @override
+  State<PhotoViewerScreen> createState() => _PhotoViewerScreenState();
+}
+
+class _PhotoViewerScreenState extends State<PhotoViewerScreen> {
+  late final _controller = PageController(initialPage: widget.initialIndex);
+  late int _index = widget.initialIndex;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final photos = widget.photos;
+    // Tope de decodificación: el doble del ancho de pantalla alcanza para el
+    // zoom sin cargar el original completo en memoria.
+    final cacheWidth =
+        (MediaQuery.sizeOf(context).width *
+                MediaQuery.devicePixelRatioOf(context) *
+                2)
+            .round();
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (widget.title != null)
+              Text(
+                widget.title!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 16),
+              ),
+            if (photos.length > 1)
+              Text(
+                '${_index + 1} / ${photos.length}',
+                style: const TextStyle(fontSize: 12, color: Colors.white70),
+              ),
+          ],
+        ),
+        actions: [
+          if (widget.onChangePhoto != null)
+            TextButton.icon(
+              onPressed: () {
+                Navigator.pop(context);
+                widget.onChangePhoto!();
+              },
+              style: TextButton.styleFrom(foregroundColor: Colors.white),
+              icon: const Icon(Icons.photo_camera_outlined),
+              label: const Text('Cambiar foto'),
+            ),
+        ],
+      ),
+      body: PageView.builder(
+        controller: _controller,
+        itemCount: photos.length,
+        onPageChanged: (i) => setState(() => _index = i),
+        itemBuilder: (context, i) => InteractiveViewer(
+          minScale: 1,
+          maxScale: 4,
+          child: Center(
+            child: Image.network(
+              photos[i],
+              fit: BoxFit.contain,
+              cacheWidth: cacheWidth,
+              loadingBuilder: (_, child, progress) => progress == null
+                  ? child
+                  : const CircularProgressIndicator(color: Colors.white54),
+              errorBuilder: (_, _, _) => const Icon(
+                Icons.broken_image_outlined,
+                color: Colors.white38,
+                size: 60,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

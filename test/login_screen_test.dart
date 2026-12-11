@@ -22,6 +22,10 @@ void main() {
       ),
     );
 
+    // Isologo de Rodex (símbolo + nombre) arriba del formulario.
+    expect(find.byKey(const Key('rodexIsologo')), findsOneWidget);
+    expect(find.text('RODEX'), findsOneWidget);
+    expect(tester.takeException(), isNull);
     expect(find.text('Usuario o email'), findsOneWidget);
     expect(find.text('Contraseña'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'Iniciar sesión'), findsOneWidget);

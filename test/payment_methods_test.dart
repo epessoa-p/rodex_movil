@@ -33,6 +33,7 @@ class _FakeAuth extends AuthController {
 class _FakePos extends PosRepository {
   _FakePos() : super(ApiClient());
   String? sentMethod;
+  List<({String method, double amount})>? sentPayments;
 
   @override
   Future<Sale> createSale({
@@ -40,8 +41,10 @@ class _FakePos extends PosRepository {
     required List<Map<String, dynamic>> items,
     double discount = 0,
     String method = 'efectivo',
+    List<({String method, double amount})>? payments,
   }) async {
     sentMethod = method;
+    sentPayments = payments;
     // Que no navegue al recibo: basta con saber qué se envió.
     throw ApiException('detenido en el test');
   }
@@ -121,6 +124,46 @@ void main() {
     await tester.tap(find.text('Cobrar · QR'));
     await tester.pumpAndSettle();
     expect(repo.sentMethod, 'qr');
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('POS pago mixto: efectivo + QR que suman el total', (
+    tester,
+  ) async {
+    await _phone(tester);
+    final repo = _FakePos();
+    await tester.pumpWidget(_pos(repo, normalizePaymentMethods(['qr'])));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Mixto'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cobrar · Mixto'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Cobrar · Mixto'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pago mixto'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // Total 48.50: escribe 20 en efectivo → QR se completa con 28.50.
+    await tester.enterText(find.widgetWithText(TextField, 'Efectivo'), '20');
+    await tester.pumpAndSettle();
+    expect(find.text('28.50'), findsOneWidget);
+    expect(find.text('Cuadra con el total'), findsOneWidget);
+
+    // Si no cuadra, no deja cobrar.
+    await tester.enterText(find.widgetWithText(TextField, 'QR'), '10');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Falta'), findsNothing); // efectivo se ajusta
+    expect(find.text('38.50'), findsOneWidget);
+
+    await tester.tap(find.textContaining('Cobrar · Efectivo'));
+    await tester.pumpAndSettle();
+    expect(repo.sentPayments, [
+      (method: 'efectivo', amount: 38.5),
+      (method: 'qr', amount: 10.0),
+    ]);
     expect(tester.takeException(), isNull);
     await tester.pump(const Duration(seconds: 5));
   });

@@ -103,6 +103,21 @@ class _FakePos extends PosRepository {
     warehouses: const [],
   );
 
+  /// Ficha con dos fotos (para el visor del listado).
+  @override
+  Future<ProductDetail> productDetail(int id) async => ProductDetail(
+    id: id,
+    name: 'CADENA 428H',
+    price: 120,
+    currentStock: 3,
+    compatibleModels: const [],
+    stockByWarehouse: const [],
+    photos: const [
+      'https://rodex.test/storage/cadena.jpg',
+      'https://rodex.test/storage/cadena2.jpg',
+    ],
+  );
+
   @override
   Future<ProductDetail> removeProductPhoto(int id) async {
     removed++;
@@ -181,10 +196,17 @@ void main() {
     Navigator.of(tester.element(find.text('Tomar foto'))).pop();
     await tester.pumpAndSettle();
 
-    // Producto con foto: además permite quitarla, y se llama al backend.
+    // Producto con foto: el toque abre el visor con todas sus fotos.
     await tester.tap(find.byType(ProductThumb).last);
     await tester.pumpAndSettle();
-    expect(find.text('Cambiar foto'), findsOneWidget);
+    expect(find.byType(PhotoViewerScreen), findsOneWidget);
+    expect(find.text('1 / 2'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // Desde el visor, "Cambiar foto" abre la hoja (permite quitarla).
+    await tester.tap(find.text('Cambiar foto'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PhotoViewerScreen), findsNothing);
     await tester.tap(find.text('Quitar foto'));
     await tester.pumpAndSettle();
 

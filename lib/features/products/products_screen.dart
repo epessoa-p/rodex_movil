@@ -157,6 +157,37 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
 
   /// Atajo del listado: tocar la miniatura cambia la foto sin abrir el
   /// formulario (cámara, galería o quitar). Al volver se refresca solo esa fila.
+  /// Toque en la miniatura: con foto, el visor con todas las fotos (y "Cambiar
+  /// foto" si puede editar); sin foto, agregar una.
+  Future<void> _onThumbTap(Product p, bool canEditPhoto) async {
+    // Sin foto, o con las fotos ocultas (modo ahorro de datos: no se descarga
+    // nada): el toque sigue siendo el atajo para cambiarla.
+    if (p.imageUrl == null || !_showPhotos) {
+      if (canEditPhoto) _changePhoto(p);
+      return;
+    }
+    if (_photoBusyId != null) return;
+    setState(() => _photoBusyId = p.id);
+    List<String> photos;
+    try {
+      final d = await ref.read(posRepositoryProvider).productDetail(p.id);
+      photos = d.photos.isNotEmpty ? d.photos : [p.imageUrl!];
+    } catch (_) {
+      photos = [p.imageUrl!]; // sin red: al menos la miniatura
+    }
+    if (!mounted) return;
+    setState(() => _photoBusyId = null);
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PhotoViewerScreen(
+          photos: photos,
+          title: p.name,
+          onChangePhoto: canEditPhoto ? () => _changePhoto(p) : null,
+        ),
+      ),
+    );
+  }
+
   Future<void> _changePhoto(Product p) async {
     if (_photoBusyId != null) return;
     final updated = await pickAndUpdateProductPhoto(
@@ -285,13 +316,21 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                         leading: picking
                             ? null
                             : Tooltip(
-                                message: canEditPhoto
-                                    ? (p.imageUrl == null
-                                          ? 'Agregar foto'
-                                          : 'Cambiar foto')
-                                    : p.name,
+                                message: p.imageUrl != null && _showPhotos
+                                    ? 'Ver foto'
+                                    : (canEditPhoto
+                                          ? (p.imageUrl == null
+                                                ? 'Agregar foto'
+                                                : 'Cambiar foto')
+                                          : p.name),
                                 child: InkWell(
-                                  onTap: canEditPhoto && !busy
+                                  onTap:
+                                      !busy &&
+                                          (p.imageUrl != null || canEditPhoto)
+                                      ? () => _onThumbTap(p, canEditPhoto)
+                                      : null,
+                                  // Mantener presionado: cambiar la foto directo.
+                                  onLongPress: canEditPhoto && !busy
                                       ? () => _changePhoto(p)
                                       : null,
                                   borderRadius: BorderRadius.circular(12),

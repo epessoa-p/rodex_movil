@@ -116,6 +116,17 @@ class AppDrawer extends ConsumerWidget {
                     color: ModuleColors.products,
                     show: me.planAllows('inventory') || me.can('products.view'),
                   ),
+                  // Competencia y proveedores: alertas, sugerido y captura rápida.
+                  _item(
+                    context,
+                    Icons.query_stats,
+                    'Precios de mercado',
+                    '/price-intel',
+                    color: ModuleColors.products,
+                    show:
+                        me.planAllows('inventory') &&
+                        me.can('price-intel.view'),
+                  ),
                   _item(
                     context,
                     Icons.people_alt_outlined,

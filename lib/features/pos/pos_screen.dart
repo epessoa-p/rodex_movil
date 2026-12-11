@@ -14,6 +14,7 @@ import 'pos_repository.dart';
 import 'quick_item_sheet.dart';
 import 'receipt_screen.dart';
 import 'scan_screen.dart';
+import 'split_payment_sheet.dart';
 
 class PosScreen extends ConsumerStatefulWidget {
   const PosScreen({super.key});
@@ -151,6 +152,19 @@ class _PosScreenState extends ConsumerState<PosScreen> {
     final cart = ref.read(cartProvider.notifier);
     if (ref.read(cartProvider).isEmpty) return;
     final discount = _effectiveDiscount(cart.total);
+    // Pago mixto: primero se piden los montos (efectivo + otra forma).
+    List<({String method, double amount})>? payments;
+    if (_method == kSplitPayment) {
+      final total = (cart.total - discount).clamp(0, cart.total).toDouble();
+      payments = await showSplitPaymentSheet(
+        context,
+        total: total,
+        methods:
+            ref.read(authControllerProvider).me?.company?.paymentMethods ??
+            const ['efectivo'],
+      );
+      if (payments == null || !mounted) return;
+    }
     setState(() => _submitting = true);
     try {
       final sale = await ref
@@ -159,7 +173,8 @@ class _PosScreenState extends ConsumerState<PosScreen> {
             clientId: _client?.id,
             items: cart.toItems(),
             discount: discount,
-            method: _method,
+            method: _method == kSplitPayment ? 'efectivo' : _method,
+            payments: payments,
           );
       cart.clear();
       _method = 'efectivo';
@@ -473,10 +488,24 @@ class _CheckoutBar extends StatelessWidget {
               const SizedBox(height: 10),
               Align(
                 alignment: Alignment.centerLeft,
-                child: PaymentMethodChips(
-                  methods: methods,
-                  value: method,
-                  onChanged: onMethod,
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    PaymentMethodChips(
+                      methods: methods,
+                      value: method,
+                      onChanged: onMethod,
+                    ),
+                    // Parte en efectivo y parte con otra forma (ej. 20 + 10 QR).
+                    ChoiceChip(
+                      avatar: const Icon(Icons.call_split, size: 18),
+                      label: const Text('Mixto'),
+                      selected: method == kSplitPayment,
+                      onSelected: (_) => onMethod(kSplitPayment),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -513,12 +542,18 @@ class _CheckoutBar extends StatelessWidget {
                             ),
                           )
                         : Icon(
-                            choosing ? paymentMethodIcon(method) : Icons.check,
+                            method == kSplitPayment
+                                ? Icons.call_split
+                                : (choosing
+                                      ? paymentMethodIcon(method)
+                                      : Icons.check),
                           ),
                     label: Text(
-                      choosing
-                          ? 'Cobrar · ${paymentMethodLabel(method)}'
-                          : 'Cobrar',
+                      method == kSplitPayment
+                          ? 'Cobrar · Mixto'
+                          : (choosing
+                                ? 'Cobrar · ${paymentMethodLabel(method)}'
+                                : 'Cobrar'),
                       overflow: TextOverflow.ellipsis,
                     ),
                     onPressed: canCheckout ? onCheckout : null,

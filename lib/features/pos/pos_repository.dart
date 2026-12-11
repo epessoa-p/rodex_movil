@@ -327,15 +327,23 @@ class PosRepository {
     required List<Map<String, dynamic>> items,
     double discount = 0,
     String method = 'efectivo',
+    // Pago mixto: [(método, monto)] que suman el total (ej. efectivo 20 + qr 10).
+    List<({String method, double amount})>? payments,
   }) async {
     final data = await _api.post(
       '/sales',
       body: {
         'sale_type': 'cash',
-        'method': method,
+        'method': payments == null || payments.isEmpty
+            ? method
+            : payments.first.method,
         'client_id': ?clientId,
         'discount': discount,
         'items': items,
+        if (payments != null && payments.isNotEmpty)
+          'payments': [
+            for (final p in payments) {'method': p.method, 'amount': p.amount},
+          ],
       },
     );
     return Sale.fromJson((data as Map<String, dynamic>)['data']);
