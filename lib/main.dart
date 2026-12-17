@@ -5,6 +5,8 @@ import 'core/config.dart';
 import 'core/providers.dart';
 import 'core/router.dart';
 import 'core/theme.dart';
+import 'features/auth/auth_controller.dart';
+import 'features/notifications/notifications_repository.dart';
 
 void main() {
   runApp(const ProviderScope(child: RodexApp()));
@@ -41,6 +43,10 @@ class _RodexAppState extends ConsumerState<RodexApp>
       auth.onAppLifecycle(paused: true);
     } else if (state == AppLifecycleState.resumed) {
       auth.onAppLifecycle(paused: false);
+      // Campanita al día al volver a la app.
+      if (ref.read(authControllerProvider).status == AuthStatus.authenticated) {
+        ref.invalidate(notificationsProvider);
+      }
     }
   }
 

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api_client.dart';
@@ -21,11 +22,16 @@ class AuthState {
   final List<Company> companies; // opciones cuando status == needsCompany
   final String? error;
 
+  /// Hasta cuándo el servidor frenó los intentos (429): el login no envía
+  /// nada antes de esa hora y el botón muestra la cuenta regresiva.
+  final DateTime? lockedUntil;
+
   const AuthState({
     required this.status,
     this.me,
     this.companies = const [],
     this.error,
+    this.lockedUntil,
   });
 
   const AuthState.loading() : this(status: AuthStatus.loading);
@@ -125,6 +131,9 @@ class AuthController extends StateNotifier<AuthState> {
   }
 
   Future<void> login(String email, String password) async {
+    // Freno activo: no se envía nada al servidor hasta que termine la espera.
+    final lock = state.lockedUntil;
+    if (lock != null && lock.isAfter(clock.now())) return;
     state = const AuthState.loading();
     try {
       final data =
@@ -155,7 +164,16 @@ class AuthController extends StateNotifier<AuthState> {
         );
       }
     } on ApiException catch (e) {
-      state = AuthState(status: AuthStatus.unauthenticated, error: e.message);
+      DateTime? lockedUntil;
+      if (e.statusCode == 429) {
+        final secs = (e.data?['retry_after'] as num?)?.toInt() ?? 300;
+        lockedUntil = clock.now().add(Duration(seconds: secs.clamp(1, 3600)));
+      }
+      state = AuthState(
+        status: AuthStatus.unauthenticated,
+        error: e.message,
+        lockedUntil: lockedUntil,
+      );
     }
   }
 

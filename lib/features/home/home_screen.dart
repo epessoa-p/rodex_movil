@@ -10,6 +10,7 @@ import '../agenda/agenda_repository.dart';
 import '../pos/pos_repository.dart';
 import '../workshop/workshop_repository.dart';
 import 'app_drawer.dart';
+import '../notifications/notification_bell.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -34,6 +35,7 @@ class HomeScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(me.company?.name ?? 'Rodex'),
         actions: [
+          const NotificationBell(),
           IconButton(
             tooltip: 'Perfil',
             icon: CircleAvatar(

@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/app_toast.dart';
@@ -17,6 +20,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _password = TextEditingController();
   bool _obscure = true;
   bool _submitting = false;
+  Timer? _lockTimer;
 
   @override
   void initState() {
@@ -35,12 +39,38 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   void dispose() {
+    _lockTimer?.cancel();
     _email.dispose();
     _password.dispose();
     super.dispose();
   }
 
+  /// Segundos que faltan del freno de intentos (0 = puede intentar).
+  int _lockLeft(DateTime? until) {
+    if (until == null) return 0;
+    final ms = until.difference(clock.now()).inMilliseconds;
+    return ms <= 0 ? 0 : (ms / 1000).ceil();
+  }
+
+  /// Refresca la cuenta regresiva cada segundo mientras dure el freno.
+  /// Idempotente: se llama desde build y no hace setState en el momento.
+  void _ensureLockTimer(DateTime? until) {
+    if (_lockLeft(until) == 0 || _lockTimer != null) return;
+    _lockTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) return t.cancel();
+      if (_lockLeft(until) == 0) {
+        t.cancel();
+        _lockTimer = null;
+      }
+      setState(() {});
+    });
+  }
+
+  static String _fmt(int s) =>
+      '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
+
   Future<void> _submit() async {
+    if (_lockLeft(ref.read(authControllerProvider).lockedUntil) > 0) return;
     if (!_formKey.currentState!.validate()) return;
     setState(() => _submitting = true);
     await ref
@@ -53,6 +83,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget build(BuildContext context) {
     final auth = ref.watch(authControllerProvider);
     final scheme = Theme.of(context).colorScheme;
+    _ensureLockTimer(auth.lockedUntil);
+    final lockLeft = _lockLeft(auth.lockedUntil);
+    // Terminada la espera, el aviso del freno ya no aplica.
+    final showError =
+        auth.error != null && !(auth.lockedUntil != null && lockLeft == 0);
 
     return Scaffold(
       body: SafeArea(
@@ -95,7 +130,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       style: TextStyle(color: scheme.outline),
                     ),
                     const SizedBox(height: 28),
-                    if (auth.error != null)
+                    if (showError)
                       Container(
                         padding: const EdgeInsets.all(12),
                         margin: const EdgeInsets.only(bottom: 16),
@@ -157,12 +192,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     const SizedBox(height: 24),
                     FilledButton(
-                      onPressed: _submitting ? null : _submit,
+                      key: const Key('loginButton'),
+                      onPressed: (_submitting || lockLeft > 0) ? null : _submit,
                       child: _submitting
                           ? const SizedBox(
                               height: 20,
                               width: 20,
                               child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : lockLeft > 0
+                          ? Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.hourglass_top, size: 18),
+                                const SizedBox(width: 6),
+                                Text('Espera ${_fmt(lockLeft)}'),
+                              ],
                             )
                           : const Text('Iniciar sesión'),
                     ),

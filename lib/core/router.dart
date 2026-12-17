@@ -14,6 +14,7 @@ import '../features/clients/clients_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/loans/loans_screen.dart';
 import '../features/price_intel/price_intel_screen.dart';
+import '../features/notifications/notifications_screen.dart';
 import '../features/pos/pos_screen.dart';
 import '../features/pos/sales_history_screen.dart';
 import '../features/purchases/direct_purchase_screen.dart';
@@ -73,6 +74,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/price-intel',
         builder: (_, _) => const PriceIntelScreen(),
+      ),
+      GoRoute(
+        path: '/notifications',
+        builder: (_, _) => const NotificationsScreen(),
       ),
       GoRoute(path: '/clients', builder: (_, _) => const ClientsScreen()),
       GoRoute(path: '/cash', builder: (_, _) => const CashScreen()),
